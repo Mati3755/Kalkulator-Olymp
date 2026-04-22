@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Drop Calculator</title>
+
+<style>
+body {
+  margin:0;
+  background: linear-gradient(135deg,#0f172a,#020617);
+  color:#e2e8f0;
+  font-family: Arial;
+}
+
+h1 {
+  text-align:center;
+  padding:10px;
+  color:#a78bfa;
+  text-shadow:0 0 10px #7c3aed;
+}
+
+.container {
+  display:flex;
+  gap:20px;
+  padding:20px;
+}
+
+.panel {
+  background:#020617;
+  border:1px solid #1e293b;
+  padding:15px;
+  border-radius:12px;
+  box-shadow:0 0 15px rgba(124,58,237,0.3);
+}
+
+table {
+  width:100%;
+  border-collapse:collapse;
+}
+
+td,th {
+  border-bottom:1px solid #1e293b;
+  padding:6px;
+  text-align:center;
+}
+
+input {
+  width:80px;
+  background:#020617;
+  border:1px solid #334155;
+  color:white;
+}
+
+.icon {
+  width:32px;
+  height:32px;
+  cursor:pointer;
+}
+
+.sum {
+  font-size:22px;
+  color:#22c55e;
+}
+
+button {
+  background:#7c3aed;
+  border:none;
+  padding:8px 12px;
+  color:white;
+  border-radius:8px;
+  cursor:pointer;
+  margin-top:5px;
+}
+button:hover {
+  background:#6d28d9;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💎 Drop Calculator 💎</h1>
+
+<div class="container">
+
+<div class="panel" style="flex:2">
+<table id="table">
+<tr>
+<th>Ikona</th><th>Item</th><th>Ilość</th><th>Cena</th><th>Wartość</th>
+</tr>
+</table>
+</div>
+
+<div class="panel" style="flex:1">
+⏱️ Czas (min):
+<input type="number" id="time" value="60" oninput="calc()">
+
+<h2 class="sum">💰 <span id="sum">0</span></h2>
+<h3>⚡ <span id="gph">0</span> gold/h</h3>
+
+<button onclick="save()">💾 Zapisz</button>
+<button onclick="load()">📂 Wczytaj</button>
+<button onclick="example()">📥 Przykład</button>
+</div>
+
+</div>
+
+<script>
+
+const items = [
+["Angel's feather",12000],
+["Transcedent soul gem",1200000],
+["Diamond Powder",377000],
+["Cosmicki",1200000],
+["Gilliony",70000],
+["Pieczątki",500000],
+["Alchemist poty",12000],
+["New Moony",10000],
+["Shining Green Soul",50000],
+["Shining Red Soul",100000],
+["Shining Blue Soul",250000],
+["NPC itemy",300000],
+["Flat",1]
+];
+
+const iconList = [
+"https://i.imgur.com/y5NgAqX.png"
+];
+
+let table = document.getElementById("table");
+
+function init(){
+  items.forEach(i=>{
+    let row = table.insertRow();
+    row.innerHTML = `
+    <td>
+      <img class="icon" src="" onclick="openPicker(this)">
+    </td>
+    <td contenteditable="true">${i[0]}</td>
+    <td><input type="number" value="0" oninput="calc()"></td>
+    <td><input type="number" value="${i[1]}" oninput="calc()"></td>
+    <td>0</td>
+    `;
+  });
+}
+
+init();
+
+function calc(){
+  let sum=0;
+  let rows=document.querySelectorAll("#table tr");
+
+  rows.forEach((r,i)=>{
+    if(i===0) return;
+
+    let qty=r.cells[2].children[0].value;
+    let price=r.cells[3].children[0].value;
+
+    let val=qty*price;
+    r.cells[4].innerText=val.toLocaleString();
+
+    sum+=val;
+  });
+
+  document.getElementById("sum").innerText=sum.toLocaleString();
+
+  let time=document.getElementById("time").value;
+  let gph=time>0 ? sum*(60/time) : 0;
+
+  document.getElementById("gph").innerText=Math.floor(gph).toLocaleString();
+}
+
+function openPicker(img){
+  let picker=document.createElement("div");
+
+  picker.style.position="fixed";
+  picker.style.top="50%";
+  picker.style.left="50%";
+  picker.style.transform="translate(-50%,-50%)";
+  picker.style.background="#020617";
+  picker.style.padding="15px";
+  picker.style.border="1px solid #7c3aed";
+  picker.style.display="grid";
+  picker.style.gridTemplateColumns="repeat(4,50px)";
+  picker.style.gap="10px";
+
+  iconList.forEach(src=>{
+    let icon=document.createElement("img");
+    icon.src=src;
+    icon.style.width="40px";
+    icon.style.cursor="pointer";
+
+    icon.onclick=()=>{
+      img.src=src;
+      document.body.removeChild(picker);
+    };
+
+    picker.appendChild(icon);
+  });
+
+  document.body.appendChild(picker);
+}
+
+function save(){
+  let data=[];
+  let rows=document.querySelectorAll("#table tr");
+
+  rows.forEach((r,i)=>{
+    if(i===0) return;
+
+    data.push({
+      name:r.cells[1].innerText,
+      qty:r.cells[2].children[0].value,
+      price:r.cells[3].children[0].value,
+      icon:r.cells[0].querySelector("img").src
+    });
+  });
+
+  localStorage.setItem("data",JSON.stringify(data));
+  localStorage.setItem("time",document.getElementById("time").value);
+}
+
+function load(){
+  let data=JSON.parse(localStorage.getItem("data"));
+  if(!data) return;
+
+  let rows=document.querySelectorAll("#table tr");
+
+  rows.forEach((r,i)=>{
+    if(i===0) return;
+
+    r.cells[1].innerText=data[i-1].name;
+    r.cells[2].children[0].value=data[i-1].qty;
+    r.cells[3].children[0].value=data[i-1].price;
+    r.cells[0].querySelector("img").src=data[i-1].icon;
+  });
+
+  document.getElementById("time").value=localStorage.getItem("time");
+  calc();
+}
+
+function example(){
+  let ex=[1296,73,333,3,1105,10,76,955,180,177,36,364,300000000];
+
+  let rows=document.querySelectorAll("#table tr");
+
+  rows.forEach((r,i)=>{
+    if(i===0) return;
+    r.cells[2].children[0].value=ex[i-1]||0;
+  });
+
+  document.getElementById("time").value=63;
+  calc();
+}
+
+</script>
+
+</body>
+</html>
